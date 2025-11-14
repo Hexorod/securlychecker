@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title></title>
+<style>
+    /* General body styling */
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #1e3c72, #2a5298);
+        color: #fff;
+        text-align: center;
+        padding: 40px 20px;
+        min-height: 100vh;
+        margin: 0;
+    }
+
+    h2 {
+        font-size: 2em;
+        margin-bottom: 20px;
+        text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+    }
+
+    /* Input styling */
+    input {
+        width: 80%;
+        max-width: 500px;
+        padding: 12px 15px;
+        font-size: 16px;
+        border: none;
+        border-radius: 12px;
+        outline: none;
+        margin-bottom: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        transition: box-shadow 0.3s, transform 0.2s;
+    }
+
+    input:focus {
+        box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        transform: translateY(-2px);
+    }
+
+    /* Button styling */
+    button {
+        padding: 12px 25px;
+        font-size: 16px;
+        background: #00b4d8;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        color: #fff;
+        transition: background 0.3s, transform 0.2s;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    button:hover {
+        background: #0096c7;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+    }
+
+    /* Result text */
+    #result {
+        font-size: 20px;
+        margin-top: 30px;
+        font-weight: bold;
+        padding: 15px 20px;
+        border-radius: 12px;
+        display: inline-block;
+        min-width: 250px;
+        transition: background 0.3s;
+    }
+
+    #result.allowed {
+        background: rgba(0, 200, 100, 0.3);
+        color: #00ff88;
+    }
+
+    #result.blocked {
+        background: rgba(255, 50, 50, 0.3);
+        color: #ff6666;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+        input {
+            width: 95%;
+        }
+    }
+</style>
+</head>
+<body>
+
+<h2>Securly Checker</h2>
+<input id="url" type="text" placeholder="Enter URL (example.com)">
+<br>
+<button onclick="checkLink()">Check</button>
+
+<div id="result"></div>
+
+<script>
+async function checkLink() {
+    let input = document.getElementById("url").value.trim();
+    const result = document.getElementById("result");
+
+    // Clear previous classes
+    result.className = "";
+
+    // Automatically prepend https:// if missing
+    if (!input.startsWith("http://") && !input.startsWith("https://")) {
+        input = "https://" + input;
+    }
+
+    result.textContent = "Checking…";
+
+    let allowed = false;
+
+    // -------- Method 1: Fetch() test --------
+    try {
+        await fetch(input, {mode: "no-cors"});
+        allowed = true;
+    } catch (e) {
+        // Fetch failed. Could be CORS, so not final.
+    }
+
+    if (allowed) {
+        result.textContent = "✔ Allowed";
+        result.classList.add("allowed");
+        return;
+    }
+
+    // -------- Method 2: Image ping test --------
+    try {
+        await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve();
+            img.onerror = () => reject();
+            img.src = input + "/favicon.ico?" + Math.random();
+        });
+
+        result.textContent = "✔ Allowed";
+        result.classList.add("allowed");
+        return;
+    } catch (e) {}
+
+    // -------- Method 3: External script load test --------
+    try {
+        await new Promise((resolve, reject) => {
+            const s = document.createElement("script");
+            s.src = input + "/test.js?cache=" + Math.random();
+            s.onload = resolve;
+            s.onerror = reject;
+            document.body.appendChild(s);
+        });
+
+        result.textContent = "✔ Allowed";
+        result.classList.add("allowed");
+        return;
+    } catch (e) {}
+
+    // If all 3 tests fail:
+    result.textContent = "❌ Blocked or unreachable";
+    result.classList.add("blocked");
+}
+</script>
+
+</body>
+</html>
